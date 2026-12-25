@@ -59,6 +59,7 @@ jobs:
           gradle-version: '8.7'
 
       - name: Build Debug APK
+        shell: bash
         working-directory: android-project
         run: |
           set -o pipefail
@@ -67,18 +68,30 @@ jobs:
 
       - name: Publish Error Log on Failure
         if: failure()
+        shell: bash
         working-directory: android-project
         run: |
           echo "### Build Failed — Exact Error Lines" >> "$GITHUB_STEP_SUMMARY"
           echo '```text' >> "$GITHUB_STEP_SUMMARY"
           if [ -f build.log ]; then
-            grep -nE "FAILURE:|What went wrong:|e: file:|ERROR:|Exception|Execution failed" build.log | tail -n 40 >> "$GITHUB_STEP_SUMMARY" || true
+            grep -nE "FAILURE:|What went wrong:|e: file:|ERROR:|Caused by:|Execution failed" build.log | tail -n 40 >> "$GITHUB_STEP_SUMMARY" || true
             echo "--- Last 40 lines ---" >> "$GITHUB_STEP_SUMMARY"
             tail -n 40 build.log >> "$GITHUB_STEP_SUMMARY"
+            python3 -c 'import pathlib, re; lines = pathlib.Path("build.log").read_text(errors="replace").splitlines(); pat = re.compile(r"(FAILURE:|What went wrong:|e: file:|ERROR:|Caused by:|Execution failed|FAILED$|^> )"); hits = [f"L{i+1}: {l}" for i, l in enumerate(lines) if pat.search(l)]; sel = (hits[:5] + hits[-5:]) if len(hits) > 10 else (hits if hits else lines[-8:]); [print("::error title=Gradle Failure::" + h.replace("%","%25").replace("\r","%0D").replace("\n","%0A")[:500]) for h in sel]'
           else
             echo "build.log not created — failure occurred before Gradle build started." >> "$GITHUB_STEP_SUMMARY"
+            echo "::error title=Pre-Gradle Failure::build.log was not created"
           fi
           echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Build Log on Failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ExamStudio-BuildLog
+          path: android-project/build.log
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload app-debug.apk Artifact
         uses: actions/upload-artifact@v4
