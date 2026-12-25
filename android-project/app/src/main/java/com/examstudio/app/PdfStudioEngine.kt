@@ -63,7 +63,7 @@ object PdfStudioEngine {
                             val h = max(1, (page.height * scale).roundToInt())
                             val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
                             bmp.eraseColor(Color.WHITE)
-                            page.render(bmp, null, null, PdfRenderer.PAGE_RENDER_MODE_FOR_DISPLAY)
+                            page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                             pages.add(bmp)
                         }
                     }
