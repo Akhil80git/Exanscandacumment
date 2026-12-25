@@ -1428,9 +1428,13 @@ class MainActivity : Activity() {
             }
             REQ_PICK_PDF_IMAGES -> {
                 val uris = mutableListOf<Uri>()
-                data?.clipData?.let { clip ->
+                val clip = data?.clipData
+                val singleUri = data?.data
+                if (clip != null) {
                     for (i in 0 until clip.itemCount) uris.add(clip.getItemAt(i).uri)
-                } ?: data?.data?.let { uris.add(it) }
+                } else if (singleUri != null) {
+                    uris.add(singleUri)
+                }
                 if (uris.isNotEmpty()) {
                     showLoading("Adding ${uris.size} image(s)...")
                     executor.execute {

@@ -61,8 +61,24 @@ jobs:
       - name: Build Debug APK
         working-directory: android-project
         run: |
+          set -o pipefail
           gradle --version
-          gradle assembleDebug --no-daemon --stacktrace
+          gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
+
+      - name: Publish Error Log on Failure
+        if: failure()
+        working-directory: android-project
+        run: |
+          echo "### Build Failed — Exact Error Lines" >> "$GITHUB_STEP_SUMMARY"
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          if [ -f build.log ]; then
+            grep -nE "FAILURE:|What went wrong:|e: file:|ERROR:|Exception|Execution failed" build.log | tail -n 40 >> "$GITHUB_STEP_SUMMARY" || true
+            echo "--- Last 40 lines ---" >> "$GITHUB_STEP_SUMMARY"
+            tail -n 40 build.log >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "build.log not created — failure occurred before Gradle build started." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload app-debug.apk Artifact
         uses: actions/upload-artifact@v4
