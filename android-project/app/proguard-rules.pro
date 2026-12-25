@@ -1,0 +1,3 @@
+-keep class com.examstudio.app.ExamFileProvider { *; }
+-keep class com.examstudio.app.MainActivity { *; }
+-dontwarn kotlin.**
