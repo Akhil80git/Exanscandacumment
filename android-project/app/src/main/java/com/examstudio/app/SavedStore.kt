@@ -156,10 +156,15 @@ object SavedStore {
     fun getShareableUri(context: Context, item: SavedItem): Uri {
         val dir = ExamFileProvider.getSharedDir(context)
         val dest = File(dir, item.displayName)
-        context.contentResolver.openInputStream(item.uri)?.use { input ->
-            FileOutputStream(dest).use { output -> input.copyTo(output) }
-        } ?: if (item.uri.scheme == "file" && item.uri.path != null) {
+        val stream = context.contentResolver.openInputStream(item.uri)
+        if (stream != null) {
+            stream.use { input ->
+                FileOutputStream(dest).use { output -> input.copyTo(output) }
+            }
+        } else if (item.uri.scheme == "file" && item.uri.path != null) {
             File(item.uri.path!!).copyTo(dest, overwrite = true)
+        } else {
+            throw IllegalStateException("Cannot read saved file: ${item.displayName}")
         }
         return ExamFileProvider.getUriForFile(context, dest)
     }

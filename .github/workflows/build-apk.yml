@@ -21,8 +21,37 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Configure Android SDK & Licenses
+        shell: bash
+        run: |
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "Using Android SDK at: $SDK_DIR"
+          if [ ! -d "$SDK_DIR" ]; then
+            echo "ERROR: Android SDK directory not found at $SDK_DIR"
+            exit 1
+          fi
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+
+          SDKMANAGER=""
+          for candidate in \
+            "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" \
+            "$SDK_DIR/cmdline-tools/bin/sdkmanager" \
+            "$SDK_DIR/tools/bin/sdkmanager"; do
+            if [ -x "$candidate" ]; then
+              SDKMANAGER="$candidate"
+              break
+            fi
+          done
+
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+            if [ ! -d "$SDK_DIR/platforms/android-34" ] || [ ! -d "$SDK_DIR/build-tools/34.0.0" ]; then
+              yes | "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0"
+            fi
+          fi
+
+          printf "sdk.dir=%s\n" "$SDK_DIR" > android-project/local.properties
 
       - name: Set up Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
@@ -31,7 +60,9 @@ jobs:
 
       - name: Build Debug APK
         working-directory: android-project
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: |
+          gradle --version
+          gradle assembleDebug --no-daemon --stacktrace
 
       - name: Upload app-debug.apk Artifact
         uses: actions/upload-artifact@v4
