@@ -591,7 +591,7 @@ object ImageSizeEngine {
         out.write(jpeg, 0, 2)
 
         var remaining = needed
-        val spaceBlock = ByteArray(65533) { 0x20 }
+        val spaceBlock = ByteArray(65533) { 0x20.toByte() }
         while (remaining >= 4) {
             val chunkTotal = when {
                 remaining <= 65537 -> remaining
@@ -624,7 +624,7 @@ object ImageSizeEngine {
         // Keyword prefix "Comment\0" = 8 bytes
         val keyword = byteArrayOf(
             'C'.code.toByte(), 'o'.code.toByte(), 'm'.code.toByte(), 'm'.code.toByte(),
-            'e'.code.toByte(), 'n'.code.toByte(), 't'.code.toByte(), 0
+            'e'.code.toByte(), 'n'.code.toByte(), 't'.code.toByte(), 0.toByte()
         )
         val minChunkSize = 12 + keyword.size
         if (needed < minChunkSize) return png
@@ -632,7 +632,7 @@ object ImageSizeEngine {
         val spaceCount = needed - minChunkSize
         val dataLen = keyword.size + spaceCount
         val typeBytes = byteArrayOf('t'.code.toByte(), 'E'.code.toByte(), 'X'.code.toByte(), 't'.code.toByte())
-        val spaces = ByteArray(spaceCount) { 0x20 }
+        val spaces = ByteArray(spaceCount) { 0x20.toByte() }
 
         val crc = CRC32()
         crc.update(typeBytes)
@@ -699,7 +699,7 @@ object ImageSizeEngine {
         out.write(byteArrayOf('J'.code.toByte(), 'U'.code.toByte(), 'N'.code.toByte(), 'K'.code.toByte()))
         writeIntLE(out, paddedPayloadEven)
         if (paddedPayloadEven > 0) {
-            val spaces = ByteArray(min(paddedPayloadEven, 65536)) { 0x20 }
+            val spaces = ByteArray(min(paddedPayloadEven, 65536)) { 0x20.toByte() }
             var left = paddedPayloadEven
             while (left > 0) {
                 val n = min(left, spaces.size)
